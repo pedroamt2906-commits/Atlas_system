@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATLAS PRO — Organiza clientes y genera acción</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root{
+      --bg:#070b12;
+      --panel:#0d131d;
+      --panel2:#131b27;
+      --soft:#182231;
+      --line:#243041;
+      --line2:#314155;
+      --text:#edf3fb;
+      --muted:#9db0c8;
+      --accent:#71c4ff;
+      --accent2:#4f8dff;
+      --green:#2fd29a;
+      --yellow:#f4c95d;
+      --red:#ff7b7b;
+      --shadow:0 18px 60px rgba(0,0,0,.35);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:linear-gradient(180deg,#05070b,#09111a 22%,#0a1018);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    button,input,select,textarea{font:inherit}
+    a{color:inherit}
+    .app-shell{min-height:100vh}
+    .hidden{display:none!important}
+    .landing{
+      min-height:100vh;display:grid;place-items:center;padding:28px;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(113,196,255,.16), transparent 28%),
+        radial-gradient(circle at 80% 20%, rgba(79,141,255,.14), transparent 24%),
+        radial-gradient(circle at 50% 100%, rgba(47,210,154,.08), transparent 28%);
+    }
+    .landing-card{
+      width:min(1100px,100%);background:rgba(12,18,27,.78);backdrop-filter: blur(14px);
+      border:1px solid rgba(255,255,255,.07);border-radius:30px;box-shadow:var(--shadow);overflow:hidden;
+      display:grid;grid-template-columns:1.2fr .8fr;
+    }
+    .hero{padding:52px}
+    .side{padding:32px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01));border-left:1px solid rgba(255,255,255,.06)}
+    .eyebrow{display:inline-flex;gap:10px;align-items:center;border:1px solid rgba(113,196,255,.28);padding:10px 14px;border-radius:999px;color:var(--accent);font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:12px;background:rgba(113,196,255,.06)}
+    h1{margin:18px 0 12px;font-size:clamp(36px,7vw,64px);line-height:.96;letter-spacing:-.04em}
+    .lead{font-size:clamp(17px,2vw,22px);color:#d3e0f1;max-width:720px;line-height:1.45}
+    .muted{color:var(--muted)}
+    .cta-row,.row{display:flex;gap:14px;flex-wrap:wrap}
+    .cta-row{margin-top:24px}
+    .btn{border:0;border-radius:16px;padding:14px 18px;font-weight:700;cursor:pointer;transition:.2s transform,.2s opacity,.2s background,.2s border-color;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none}
+    .btn:hover{transform:translateY(-1px)}
+    .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#071019;box-shadow:0 12px 32px rgba(79,141,255,.28)}
+    .btn-secondary{background:#111b28;border:1px solid #243041;color:var(--text)}
+    .btn-soft{background:#0e1824;border:1px solid #243041;color:var(--accent)}
+    .btn-danger{background:#251419;border:1px solid rgba(255,123,123,.25);color:#ffc6c6}
+    .mini-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:26px}
+    .mini-card,.card,.stat,.module,.list-item,.banner,.owner-box,.table-wrap,.guide-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+    .mini-card{padding:16px}
+    .mini-card strong{font-size:22px;display:block;margin-bottom:6px}
+    .side h3{margin:0 0 12px;font-size:18px}
+    .tick-list{display:grid;gap:10px;margin-top:18px}
+    .tick{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04);border-radius:16px}
+    .tick b{color:#fff}
+    .app{padding:22px;max-width:1500px;margin:0 auto}
+    .topbar{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;margin-bottom:16px}
+    .brand{display:flex;gap:14px;align-items:center}
+    .logo{width:50px;height:50px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#071019;display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 12px 30px rgba(79,141,255,.25)}
+    .brand-title{font-size:22px;font-weight:900;letter-spacing:-.03em}
+    .brand-sub{font-size:13px;color:var(--muted)}
+    .bar-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+    .status-pill{padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:#0e1724;color:#dce8f8;font-size:13px}
+    .shell-grid{display:grid;grid-template-columns:290px 1fr;gap:16px}
+    .sidebar{padding:16px;position:sticky;top:16px;height:fit-content}
+    .nav{display:grid;gap:8px;margin-top:8px}
+    .nav button{width:100%;text-align:left;background:#0e1724;border:1px solid var(--line);color:#dce8f8;padding:14px 16px;border-radius:18px;font-weight:700;cursor:pointer}
+    .nav button.active{background:linear-gradient(135deg,rgba(113,196,255,.15),rgba(79,141,255,.18));border-color:rgba(113,196,255,.34)}
+    .plan-box{margin-top:14px;padding:14px;background:#0f1723;border:1px solid var(--line);border-radius:18px}
+    .main{display:grid;gap:16px}
+    .banner{padding:18px 20px;display:grid;gap:8px;background:linear-gradient(135deg,rgba(113,196,255,.08),rgba(79,141,255,.04));}
+    .banner strong{font-size:22px}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+    .stat{padding:18px}
+    .stat .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+    .stat .value{font-size:30px;font-weight:900;letter-spacing:-.04em;margin-top:8px}
+    .workspace{display:grid;gap:16px;grid-template-columns:1.2fr .8fr}
+    .card{padding:18px}
+    .card h2,.card h3{margin:0 0 12px}
+    .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .step{padding:16px;border-radius:18px;background:#0f1723;border:1px solid var(--line)}
+    .step b{display:block;font-size:14px;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+    .dropzone{padding:22px;border:1.5px dashed var(--line2);border-radius:22px;background:#0d1520;display:grid;gap:14px;justify-items:center;text-align:center}
+    .dropzone.drag{border-color:var(--accent);background:#0d1b29}
+    .upload-help{font-size:14px;color:var(--muted);max-width:620px}
+    .demo-grid,.module-grid,.plans-grid,.sales-grid,.guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .module{padding:18px;display:grid;gap:12px}
+    .module.disabled{opacity:.55}
+    .module-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .badge{padding:7px 11px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;background:#0d1622;color:#cfe1f8}
+    .badge.green{border-color:rgba(47,210,154,.3);color:#9af0cf;background:rgba(47,210,154,.08)}
+    .badge.yellow{border-color:rgba(244,201,93,.3);color:#ffe9ac;background:rgba(244,201,93,.08)}
+    .badge.red{border-color:rgba(255,123,123,.28);color:#ffc6c6;background:rgba(255,123,123,.08)}
+    .inline-fields,.filters,.license-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .field{display:grid;gap:8px}
+    label{font-size:13px;color:var(--muted);font-weight:700}
+    input,select,textarea{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line2);background:#0c1420;color:var(--text);outline:none}
+    textarea{min-height:120px;resize:vertical}
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:12px 10px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top;text-align:left}
+    th{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+    tr:hover td{background:rgba(255,255,255,.015)}
+    .table-wrap{overflow:auto;padding:10px}
+    .list-item{padding:14px;display:grid;gap:8px}
+    .list{display:grid;gap:12px}
+    .route-link,.wa-link{word-break:break-all;font-size:13px;color:#cfe4ff}
+    .kicker{font-size:12px;color:var(--accent);font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+    .plans-grid .module strong{font-size:24px}
+    .sales-box{padding:16px;background:#0f1723;border:1px solid var(--line);border-radius:20px;display:grid;gap:10px}
+    .small{font-size:13px}
+    .toast-wrap{position:fixed;right:18px;bottom:18px;display:grid;gap:10px;z-index:1200}
+    .toast{padding:14px 16px;border-radius:16px;background:#111c2b;border:1px solid var(--line);min-width:260px;box-shadow:var(--shadow)}
+    .toast.success{border-color:rgba(47,210,154,.28)}
+    .toast.warn{border-color:rgba(244,201,93,.28)}
+    .toast.error{border-color:rgba(255,123,123,.25)}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(4,8,14,.68);backdrop-filter:blur(8px);display:none;place-items:center;padding:18px;z-index:1100}
+    .modal-backdrop.show{display:grid}
+    .modal{width:min(980px,100%);max-height:92vh;overflow:auto;background:#0b121c;border:1px solid var(--line);border-radius:28px;padding:22px;box-shadow:var(--shadow)}
+    .modal-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:16px}
+    .owner-box{padding:16px;background:linear-gradient(135deg,rgba(113,196,255,.05),rgba(79,141,255,.03))}
+    .guide-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .guide-card{padding:16px}
+    .footer-note{margin-top:6px;font-size:12px;color:var(--muted)}
+    .sticky-actions{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(11,18,28,0),#0b121c 32%);padding-top:22px;margin-top:10px}
+    .trial-alert{padding:12px 14px;border-radius:16px;background:rgba(244,201,93,.08);border:1px solid rgba(244,201,93,.24);color:#ffe3a0}
+    .copy-box{position:relative}
+    .copy-box textarea{padding-right:96px}
+    .copy-btn{position:absolute;right:10px;top:10px}
+    @media (max-width:1180px){
+      .landing-card,.workspace,.shell-grid{grid-template-columns:1fr}
+      .side{border-left:0;border-top:1px solid rgba(255,255,255,.06)}
+      .sidebar{position:static}
+      .stats,.inline-fields,.filters,.license-grid,.steps,.guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media (max-width:760px){
+      .hero,.side{padding:24px}
+      .stats,.demo-grid,.module-grid,.plans-grid,.sales-grid,.inline-fields,.filters,.license-grid,.steps,.guide-grid{grid-template-columns:1fr}
+      .topbar{grid-template-columns:1fr}
+      .bar-actions{justify-content:flex-start}
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <section id="landing" class="landing">
+      <div class="landing-card">
+        <div class="hero">
+          <div class="eyebrow">ATLAS PRO · prueba, entiende y actúa</div>
+          <h1>Organiza tus clientes y genera mensajes y rutas automáticamente.</h1>
+          <p class="lead">En menos de <strong>2 minutos</strong> tendrás clientes cargados, mensajes listos para WhatsApp y rutas listas para abrir en Google Maps. Sin configuraciones complicadas. Sin depender de explicaciones.</p>
+          <div class="cta-row">
+            <button class="btn btn-primary" id="startFreeBtn">Probar gratis ahora</button>
+            <button class="btn btn-secondary" id="viewDemoBtn">Ver demo inmediata</button>
+            <button class="btn btn-soft" id="openGuideBtn">Cómo funciona</button>
+          </div>
+          <div class="mini-grid">
+            <div class="mini-card">
+              <strong>&lt; 2 min</strong>
+              <div class="muted">Valor visible desde la primera prueba</div>
+            </div>
+            <div class="mini-card">
+              <strong>3 pasos</strong>
+              <div class="muted">Cargar clientes → generar mensajes → generar rutas</div>
+            </div>
+            <div class="mini-card">
+              <strong>Universal</strong>
+              <div class="muted">Ventas, seguimiento, cobranza, entregas y visitas</div>
+            </div>
+            <div class="mini-card">
+              <strong>Trial 7 días</strong>
+              <div class="muted">Prueba real con bloqueo parcial al vencer</div>
+            </div>
+          </div>
+        </div>
+        <aside class="side">
+          <h3>Qué obtiene el cliente en segundos</h3>
+          <div class="tick-list">
+            <div class="tick"><div>⚡</div><div><b>Lista ordenada</b><br><span class="muted small">Clientes listos para trabajar con estados universales.</span></div></div>
+            <div class="tick"><div>💬</div><div><b>Mensajes automáticos</b><br><span class="muted small">WhatsApp con texto base y personalización rápida.</span></div></div>
+            <div class="tick"><div>🗺️</div><div><b>Rutas listas</b><br><span class="muted small">Google Maps con direcciones limpias y agrupadas.</span></div></div>
+            <div class="tick"><div>📈</div><div><b>Indicadores claros</b><br><span class="muted small">Cuántos clientes cargó, cuántos mensajes y cuántas rutas generó.</span></div></div>
+          </div>
+          <div class="footer-note">Tip: Panel de owner oculto con la secuencia <b>Ctrl + Alt + A</b> o triple toque sobre el logo dentro de la app.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="appSection" class="app hidden">
+      <header class="topbar">
+        <div class="brand">
+          <button id="brandOwnerTrigger" class="logo btn" title="ATLAS">A</button>
+          <div>
+            <div class="brand-title">ATLAS PRO</div>
+            <div class="brand-sub">No es una herramienta, es una máquina que organiza clientes y genera acción.</div>
+          </div>
+        </div>
+        <div class="bar-actions">
+          <div class="status-pill" id="planStatusPill">Plan: TRIAL</div>
+          <div class="status-pill" id="licenseStatusPill">Estado: Activo</div>
+          <button class="btn btn-secondary" id="backToLandingBtn">Inicio</button>
+          <button class="btn btn-soft" id="guideBtn">Guía</button>
+          <button class="btn btn-secondary" id="licenseBtn">Activar</button>
+        </div>
+      </header>
+
+      <div class="shell-grid">
+        <aside class="sidebar card">
+          <div class="kicker">Flujo rápido</div>
+          <div class="nav" id="navTabs">
+            <button data-tab="overview" class="active">1. Visión general</button>
+            <button data-tab="load">2. Cargar clientes</button>
+            <button data-tab="messages">3. Mensajes</button>
+            <button data-tab="routes">4. Rutas</button>
+            <button data-tab="control">5. Control de clientes</button>
+            <button data-tab="plans">6. Planes</button>
+            <button data-tab="sales">7. Venta express</button>
+          </div>
+          <div class="plan-box">
+            <div class="small muted">Tiempo estimado para entenderlo</div>
+            <div style="font-size:28px;font-weight:900;letter-spacing:-.04em;margin:6px 0">2 min</div>
+            <div class="small muted">Sube un archivo simple o usa demo. El valor aparece solo.</div>
+          </div>
+          <div class="plan-box" id="trialBox"></div>
+        </aside>
+
+        <main class="main">
+          <section id="tab-overview" class="tab-panel">
+            <div class="banner">
+              <div class="kicker">Valor inmediato</div>
+              <strong>En menos de 2 minutos tendrás tus clientes organizados y listos para contactar.</strong>
+              <div class="muted">ATLAS toma una lista de clientes y la convierte en tres cosas accionables: mensajes, rutas y control.</div>
+              <div class="row">
+                <button class="btn btn-primary" id="overviewUseDemoBtn">Usar demo</button>
+                <button class="btn btn-secondary" id="overviewGoLoadBtn">Subir archivo</button>
+              </div>
+            </div>
+
+            <div class="stats">
+              <div class="stat"><div class="label">Clientes cargados</div><div class="value" id="statClients">0</div></div>
+              <div class="stat"><div class="label">Mensajes generados</div><div class="value" id="statMessages">0</div></div>
+              <div class="stat"><div class="label">Rutas listas</div><div class="value" id="statRoutes">0</div></div>
+              <div class="stat"><div class="label">Clientes cerrados</div><div class="value" id="statClosed">0</div></div>
+            </div>
+
+            <div class="workspace">
+              <div class="card">
+                <h2>Cómo se usa</h2>
+                <div class="steps">
+                  <div class="step"><b>Paso 1</b><strong>Carga o demo</strong><div class="muted small">Sube Excel/CSV o usa datos precargados para ver el valor al instante.</div></div>
+                  <div class="step"><b>Paso 2</b><strong>Genera mensajes</strong><div class="muted small">WhatsApp listo por cliente con plantilla general o por tipo de uso.</div></div>
+                  <div class="step"><b>Paso 3</b><strong>Genera rutas</strong><div class="muted small">ATLAS limpia direcciones y abre rutas individuales o por grupos.</div></div>
+                </div>
+              </div>
+              <div class="card">
+                <h2>Modos de uso</h2>
+                <div class="list">
+                  <div class="list-item"><strong>Ventas</strong><div class="muted small">Da seguimiento a prospectos y agenda visitas.</div></div>
+                  <div class="list-item"><strong>Seguimiento</strong><div class="muted small">Controla contacto y próximos pasos sin perder clientes.</div></div>
+                  <div class="list-item"><strong>Cobranza</strong><div class="muted small">Prioriza clientes pendientes y visita por ruta.</div></div>
+                  <div class="list-item"><strong>Entregas / campo</strong><div class="muted small">Agrupa por zona y ejecuta más rápido.</div></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="tab-load" class="tab-panel hidden">
+            <div class="card">
+              <h2>Cargar clientes</h2>
+              <p class="muted">Columnas recomendadas: <b>nombre</b>, <b>telefono</b>, <b>direccion</b>, <b>ciudad</b>, <b>estado</b>, <b>estatus</b>, <b>nota</b>. También se detectan variantes similares automáticamente.</p>
+              <div class="dropzone" id="dropzone">
+                <div style="font-size:42px">⬆️</div>
+                <div><strong>Arrastra tu archivo aquí</strong> o elige un Excel/CSV manualmente.</div>
+                <div class="upload-help">Acepta <b>.xlsx</b>, <b>.xls</b> y <b>.csv</b>. Si no tienes archivo a la mano, usa la demo instantánea.</div>
+                <div class="row">
+                  <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden" />
+                  <button class="btn btn-primary" id="chooseFileBtn">Elegir archivo</button>
+                  <button class="btn btn-secondary" id="useDemoBtn">Usar demo</button>
+                  <button class="btn btn-soft" id="clearDataBtn">Limpiar datos</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Mapeo inteligente</h3>
+              <div class="inline-fields">
+                <div class="field"><label>Ciudad base opcional</label><input id="baseCityInput" placeholder="Ej. León" /></div>
+                <div class="field"><label>Estado base opcional</label><input id="baseStateInput" placeholder="Ej. Guanajuato" /></div>
+                <div class="field"><label>Modo principal</label>
+                  <select id="modeSelect">
+                    <option value="ventas">Ventas</option>
+                    <option value="seguimiento">Seguimiento</option>
+                    <option value="cobranza">Cobranza</option>
+                    <option value="entregas">Entregas</option>
+                  </select>
+                </div>
+                <div class="field"><label>Plantilla rápida</label>
+                  <select id="templateSelect">
+                    <option value="auto">Automática según modo</option>
+                    <option value="formal">Formal</option>
+                    <option value="directa">Directa</option>
+                    <option value="amable">Amable</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="row" style="justify-content:space-between;align-items:end">
+                <div>
+                  <h3 style="margin-bottom:4px">Vista previa de clientes</h3>
+                  <div class="muted small">Aquí se ve de inmediato si la carga quedó bien.</div>
+                </div>
+                <div class="row">
+                  <button class="btn btn-secondary" id="goMessagesBtn">Ir a mensajes</button>
+                  <button class="btn btn-secondary" id="goRoutesBtn">Ir a rutas</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th><th>Nombre</th><th>Teléfono</th><th>Dirección</th><th>Estatus</th><th>Nota</th>
+                    </tr>
+                  </thead>
+                  <tbody id="previewTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section id="tab-messages" class="tab-panel hidden">
+            <div class="module-grid">
+              <div class="card">
+                <h2>Generación de mensajes</h2>
+                <div class="filters">
+                  <div class="field"><label>Filtro por estatus</label>
+                    <select id="messageStatusFilter">
+                      <option value="todos">Todos</option>
+                      <option value="Pendiente">Pendiente</option>
+                      <option value="Contactado">Contactado</option>
+                      <option value="En proceso">En proceso</option>
+                      <option value="Cerrado">Cerrado</option>
+                    </select>
+                  </div>
+                  <div class="field"><label>Filtro por modo</label>
+                    <select id="messageModeFilter">
+                      <option value="actual">Modo actual</option>
+                      <option value="ventas">Ventas</option>
+                      <option value="seguimiento">Seguimiento</option>
+                      <option value="cobranza">Cobranza</option>
+                      <option value="entregas">Entregas</option>
+                    </select>
+                  </div>
+                  <div class="field"><label>Firma</label><input id="signatureInput" placeholder="Ej. Equipo Atlas" /></div>
+                  <div class="field"><label>Tono</label>
+                    <select id="toneSelect">
+                      <option value="neutro">Neutro</option>
+                      <option value="directo">Directo</option>
+                      <option value="amable">Amable</option>
+                      <option value="formal">Formal</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field" style="margin-top:12px">
+                  <label>Plantilla base editable</label>
+                  <textarea id="messageTemplateInput"></textarea>
+                </div>
+                <div class="row" style="margin-top:12px">
+                  <button class="btn btn-primary" id="generateMessagesBtn">Generar mensajes</button>
+                  <button class="btn btn-secondary" id="copyAllMessagesBtn">Copiar todos</button>
+                  <button class="btn btn-secondary" id="exportMessagesBtn">Exportar CSV</button>
+                </div>
+                <div class="footer-note">Variables compatibles: <b>{nombre}</b>, <b>{estatus}</b>, <b>{direccion}</b>, <b>{nota}</b>, <b>{modo}</b>, <b>{firma}</b>.</div>
+              </div>
+
+              <div class="card">
+                <h2>Valor que ve el cliente</h2>
+                <div class="list">
+                  <div class="list-item"><strong>Mensajes listos sin redactar uno por uno</strong><div class="muted small">ATLAS crea un texto base por cliente y deja el envío más rápido.</div></div>
+                  <div class="list-item"><strong>Tono adaptable</strong><div class="muted small">Puede usarse en ventas, seguimiento, cobranza o entregas.</div></div>
+                  <div class="list-item"><strong>Salida directa</strong><div class="muted small">Botón de WhatsApp por cliente cuando el plan lo permite.</div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Mensajes generados</h3>
+              <div id="messagesList" class="list"></div>
+            </div>
+          </section>
+
+          <section id="tab-routes" class="tab-panel hidden">
+            <div class="module-grid">
+              <div class="card">
+                <h2>Generación de rutas</h2>
+                <div class="filters">
+                  <div class="field"><label>Agrupar por</label>
+                    <select id="routeGroupBy">
+                      <option value="ninguno">Sin agrupar</option>
+                      <option value="ciudad">Ciudad</option>
+                      <option value="estado">Estado</option>
+                      <option value="estatus">Estatus</option>
+                    </select>
+                  </div>
+                  <div class="field"><label>Máximo por ruta</label><input id="routeChunkSize" type="number" min="1" max="10" value="8" /></div>
+                  <div class="field"><label>Evitar peajes</label>
+                    <select id="avoidTollsSelect">
+                      <option value="0">No</option>
+                      <option value="1">Sí</option>
+                    </select>
+                  </div>
+                  <div class="field"><label>Filtro por estatus</label>
+                    <select id="routeStatusFilter">
+                      <option value="todos">Todos</option>
+                      <option value="Pendiente">Pendiente</option>
+                      <option value="Contactado">Contactado</option>
+                      <option value="En proceso">En proceso</option>
+                      <option value="Cerrado">Cerrado</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="row" style="margin-top:12px">
+                  <button class="btn btn-primary" id="generateRoutesBtn">Generar rutas</button>
+                  <button class="btn btn-secondary" id="copyRouteLinksBtn">Copiar links</button>
+                  <button class="btn btn-secondary" id="exportRoutesBtn">Exportar CSV</button>
+                </div>
+                <div class="footer-note">ATLAS limpia direcciones, completa ciudad/estado base si faltan y crea links de Google Maps.</div>
+              </div>
+              <div class="card">
+                <h2>Qué resuelve</h2>
+                <div class="list">
+                  <div class="list-item"><strong>Menos tiempo armando recorridos</strong><div class="muted small">Convierte domicilios desordenados en rutas accionables.</div></div>
+                  <div class="list-item"><strong>Trabajo por zonas</strong><div class="muted small">Agrupa por ciudad, estado o estatus para ejecutar mejor.</div></div>
+                  <div class="list-item"><strong>Ideal para campo</strong><div class="muted small">Cobranza, entregas, visitas y seguimiento presencial.</div></div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Rutas generadas</h3>
+              <div id="routesList" class="list"></div>
+            </div>
+          </section>
+
+          <section id="tab-control" class="tab-panel hidden">
+            <div class="module-grid">
+              <div class="card">
+                <h2>Control universal de clientes</h2>
+                <div class="muted" style="margin-bottom:12px">ATLAS reemplaza la lógica cerrada de "fallo y debe" por un sistema universal con 4 estados.</div>
+                <div class="demo-grid">
+                  <div class="list-item"><strong>Pendiente</strong><div class="muted small">Aún no se atiende o sigue abierto.</div></div>
+                  <div class="list-item"><strong>Contactado</strong><div class="muted small">Ya hubo acercamiento o mensaje.</div></div>
+                  <div class="list-item"><strong>En proceso</strong><div class="muted small">Tiene seguimiento activo o visita agendada.</div></div>
+                  <div class="list-item"><strong>Cerrado</strong><div class="muted small">Venta hecha, entrega realizada o caso concluido.</div></div>
+                </div>
+              </div>
+              <div class="card">
+                <h2>Uso inmediato</h2>
+                <div class="list">
+                  <div class="list-item"><strong>Ventas</strong><div class="muted small">Prospectos y cierres.</div></div>
+                  <div class="list-item"><strong>Seguimiento</strong><div class="muted small">Recordatorios y avances.</div></div>
+                  <div class="list-item"><strong>Cobranza</strong><div class="muted small">Prioridades y control.</div></div>
+                  <div class="list-item"><strong>Entregas</strong><div class="muted small">Confirmaciones y visitas.</div></div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+                <h3 style="margin:0">Clientes</h3>
+                <button class="btn btn-secondary" id="saveStatusesBtn">Guardar cambios</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Nombre</th><th>Teléfono</th><th>Dirección</th><th>Estatus</th><th>Nota</th></tr>
+                  </thead>
+                  <tbody id="controlTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section id="tab-plans" class="tab-panel hidden">
+            <div class="card">
+              <h2>Planes de ATLAS</h2>
+              <div class="plans-grid" id="plansGrid"></div>
+            </div>
+            <div class="card">
+              <h3>Qué desbloquea cada plan</h3>
+              <div class="module-grid">
+                <div class="module"><div class="module-top"><strong>Mensajería</strong><span class="badge">Módulo</span></div><div class="muted small">Generar, copiar y exportar mensajes. WhatsApp directo.</div></div>
+                <div class="module"><div class="module-top"><strong>Rutas</strong><span class="badge">Módulo</span></div><div class="muted small">Generar links, agrupar zonas y exportar recorridos.</div></div>
+                <div class="module"><div class="module-top"><strong>Control</strong><span class="badge">Módulo</span></div><div class="muted small">Estados, seguimiento y visibilidad operativa.</div></div>
+                <div class="module"><div class="module-top"><strong>Todo incluido</strong><span class="badge green">Recomendado</span></div><div class="muted small">La experiencia completa que hace que el producto se venda solo.</div></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="tab-sales" class="tab-panel hidden">
+            <div class="module-grid">
+              <div class="card">
+                <h2>Publicaciones listas para vender</h2>
+                <div class="sales-grid">
+                  <div class="sales-box copy-box">
+                    <label>Mensaje para Facebook grupos</label>
+                    <textarea id="salesFb"></textarea>
+                    <button class="btn btn-soft copy-btn" data-copy-target="salesFb">Copiar</button>
+                  </div>
+                  <div class="sales-box copy-box">
+                    <label>Mensaje para Marketplace</label>
+                    <textarea id="salesMarketplace"></textarea>
+                    <button class="btn btn-soft copy-btn" data-copy-target="salesMarketplace">Copiar</button>
+                  </div>
+                  <div class="sales-box copy-box">
+                    <label>Flujo de WhatsApp</label>
+                    <textarea id="salesWhatsapp"></textarea>
+                    <button class="btn btn-soft copy-btn" data-copy-target="salesWhatsapp">Copiar</button>
+                  </div>
+                  <div class="sales-box copy-box">
+                    <label>Respuesta corta a objeciones</label>
+                    <textarea id="salesObjections"></textarea>
+                    <button class="btn btn-soft copy-btn" data-copy-target="salesObjections">Copiar</button>
+                  </div>
+                </div>
+              </div>
+              <div class="card">
+                <h2>Flujo que vende sin depender de ti</h2>
+                <div class="list">
+                  <div class="list-item"><strong>1. Llegan al link</strong><div class="muted small">Ven promesa clara y botón Probar gratis ahora.</div></div>
+                  <div class="list-item"><strong>2. Usan demo</strong><div class="muted small">Descubren el valor antes de preguntarte nada.</div></div>
+                  <div class="list-item"><strong>3. Se bloquea lo premium</strong><div class="muted small">Intentan copiar/exportar/abrir masivamente y notan que hay una versión completa.</div></div>
+                  <div class="list-item"><strong>4. Te escriben</strong><div class="muted small">La conversación ya arranca con interés real, no con dudas básicas.</div></div>
+                  <div class="list-item"><strong>5. Activas</strong><div class="muted small">Les mandas clave y siguen usando el mismo link.</div></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <div class="kicker">Guía total</div>
+          <h2 style="margin:6px 0 0">Qué cambió, por qué y para quién sirve</h2>
+        </div>
+        <button class="btn btn-secondary" data-close="guideModal">Cerrar</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-card"><strong>Cambio 1 · Entrada vendible</strong><div class="muted small" style="margin-top:8px">Se agregó una landing interna antes del sistema. ¿Por qué? Porque un sistema técnico no se vende solo; una promesa clara sí.</div></div>
+        <div class="guide-card"><strong>Cambio 2 · Demo instantánea</strong><div class="muted small" style="margin-top:8px">Se integraron datos demo y flujo sin login. ¿Por qué? Para mostrar valor antes de pedir esfuerzo.</div></div>
+        <div class="guide-card"><strong>Cambio 3 · Generalización</strong><div class="muted small" style="margin-top:8px">Se sustituyó la lógica cerrada por estados universales. ¿Por qué? Para venderle a más giros sin rediseñar el sistema.</div></div>
+        <div class="guide-card"><strong>Cambio 4 · Licencias sin backend</strong><div class="muted small" style="margin-top:8px">Trial de 7 días, activación por clave y panel oculto de owner. ¿Por qué? Porque necesitabas empezar a vender ya, sin infraestructura externa.</div></div>
+        <div class="guide-card"><strong>Cambio 5 · Valor visible</strong><div class="muted small" style="margin-top:8px">Indicadores, listas accionables y acciones directas. ¿Por qué? Porque el cliente compra cuando ve resultado, no cuando entiende arquitectura.</div></div>
+        <div class="guide-card"><strong>Cambio 6 · Venta embebida</strong><div class="muted small" style="margin-top:8px">Mensajes para Facebook, Marketplace y WhatsApp dentro del sistema. ¿Por qué? Para convertir el mismo producto en tu máquina de adquisición.</div></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>Como dueño</h3>
+        <div class="list">
+          <div class="list-item"><strong>Qué haces tú</strong><div class="muted small">Compartes un link, mandas una clave cuando pagan y respondes dudas con frases cortas.</div></div>
+          <div class="list-item"><strong>Qué ya no haces</strong><div class="muted small">Explicar desde cero el sistema, mostrar cada módulo manualmente o convencer a alguien de que vale la pena antes de que lo vea.</div></div>
+          <div class="list-item"><strong>Qué sí debes proteger</strong><div class="muted small">Tu flujo de venta, tus mensajes, tus licencias y la experiencia de uso. No solo el código.</div></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>Limitaciones reales</h3>
+        <div class="list">
+          <div class="list-item"><strong>No hay seguridad absoluta</strong><div class="muted small">Al ser HTML puro con localStorage, una persona técnica puede inspeccionar el código. Sí se puede reducir, no eliminar al 100%.</div></div>
+          <div class="list-item"><strong>No hay sincronización en nube</strong><div class="muted small">Cada navegador conserva su propio trial y sus propios datos guardados.</div></div>
+          <div class="list-item"><strong>No hay validación remota</strong><div class="muted small">Las claves se validan localmente. Sirve para vender rápido, no para blindaje máximo.</div></div>
+        </div>
+      </div>
+      <div class="sticky-actions row">
+        <button class="btn btn-primary" id="guideUseDemoBtn">Ir a demo</button>
+        <button class="btn btn-secondary" data-close="guideModal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="licenseModal">
+    <div class="modal" style="width:min(560px,100%)">
+      <div class="modal-header">
+        <div>
+          <div class="kicker">Activación</div>
+          <h2 style="margin:6px 0 0">Activa tu licencia</h2>
+        </div>
+        <button class="btn btn-secondary" data-close="licenseModal">Cerrar</button>
+      </div>
+      <div class="field"><label>Clave de activación</label><input id="licenseKeyInput" placeholder="ATLAS|PLAN|EXPIRA|FIRMA" /></div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn btn-primary" id="activateLicenseBtn">Activar ahora</button>
+        <button class="btn btn-secondary" data-close="licenseModal">Cancelar</button>
+      </div>
+      <div class="footer-note">Planes válidos: MENSAJERIA, RUTAS, CONTROL, TODO.</div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="ownerModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <div class="kicker">Owner panel</div>
+          <h2 style="margin:6px 0 0">Generador de licencias y control de venta</h2>
+        </div>
+        <button class="btn btn-secondary" data-close="ownerModal">Cerrar</button>
+      </div>
+      <div class="owner-box">
+        <div class="muted small">Este panel está pensado para ti como dueño. Genera licencias locales para operar rápido sin backend. No es blindaje absoluto; sí es velocidad comercial.</div>
+      </div>
+      <div class="license-grid" style="margin-top:14px">
+        <div class="field"><label>Nombre del cliente</label><input id="ownerCustomerInput" placeholder="Ej. León" /></div>
+        <div class="field"><label>Plan</label>
+          <select id="ownerPlanInput">
+            <option value="MENSAJERIA">Mensajería</option>
+            <option value="RUTAS">Rutas</option>
+            <option value="CONTROL">Control</option>
+            <option value="TODO">Todo incluido</option>
+          </select>
+        </div>
+        <div class="field"><label>Días de vigencia</label><input id="ownerDaysInput" type="number" value="30" min="1" /></div>
+        <div class="field"><label>Semilla/firma</label><input id="ownerSeedInput" placeholder="ATLAS-PRO" /></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn btn-primary" id="generateLicenseBtn">Generar licencia</button>
+        <button class="btn btn-secondary" id="copyGeneratedLicenseBtn">Copiar licencia</button>
+        <button class="btn btn-secondary" id="applyGeneratedLicenseBtn">Aplicar en este equipo</button>
+      </div>
+      <div class="field" style="margin-top:14px"><label>Licencia generada</label><textarea id="generatedLicenseOutput"></textarea></div>
+      <div class="card" style="margin-top:16px">
+        <h3>Qué responder cuando te pregunten</h3>
+        <div class="list">
+          <div class="list-item"><strong>¿Qué hace?</strong><div class="muted small">Organiza tus clientes y te genera mensajes y rutas automáticamente.</div></div>
+          <div class="list-item"><strong>¿Para quién sirve?</strong><div class="muted small">Para cualquiera que tenga clientes, visitas, entregas o seguimiento.</div></div>
+          <div class="list-item"><strong>¿Cómo lo uso?</strong><div class="muted small">Subes una lista o usas demo, ves el resultado y activas si te sirve.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEYS = {
+    customers: 'atlas_customers_v3',
+    settings: 'atlas_settings_v3',
+    license: 'atlas_license_v3',
+    trialStart: 'atlas_trial_start_v3',
+    ui: 'atlas_ui_v3'
+  };
+
+  const OWNER_SECRET = 'ATLAS-PRO';
+  const TRIAL_DAYS = 7;
+  const PLAN_PRICES = {
+    MENSAJERIA: '$449',
+    RUTAS: '$449',
+    CONTROL: '$449',
+    TODO: '$799'
+  };
+
+  const DOM = {};
+  let state = {
+    customers: [],
+    messages: [],
+    routes: [],
+    settings: {
+      baseCity: '',
+      baseState: '',
+      mode: 'ventas',
+      templateStyle: 'auto',
+      tone: 'neutro',
+      signature: ''
+    },
+    license: null,
+    ownerTapCount: 0,
+    ownerTapTimer: null
+  };
+
+  const demoCustomers = [
+    { nombre:'Juan Pérez', telefono:'4771234567', direccion:'Av. Central 102, Col. Centro', ciudad:'León', estado:'Guanajuato', estatus:'Pendiente', nota:'Pidió información el lunes' },
+    { nombre:'María López', telefono:'4779876543', direccion:'Calle Magnolia 24, Col. San Miguel', ciudad:'León', estado:'Guanajuato', estatus:'Contactado', nota:'Responder hoy antes de las 6 pm' },
+    { nombre:'Carlos Ramírez', telefono:'4425567788', direccion:'Privada del Sol 18, Col. Las Torres', ciudad:'Querétaro', estado:'Querétaro', estatus:'En proceso', nota:'Tiene visita agendada' },
+    { nombre:'Diana Salas', telefono:'4449988776', direccion:'Benito Juárez 411, Centro', ciudad:'San Luis Potosí', estado:'San Luis Potosí', estatus:'Pendiente', nota:'Pide seguimiento por WhatsApp' },
+    { nombre:'Raúl Medina', telefono:'5557788990', direccion:'Hidalgo 220, Col. Reforma', ciudad:'Aguascalientes', estado:'Aguascalientes', estatus:'Cerrado', nota:'Caso concluido' },
+    { nombre:'Fernanda Ruiz', telefono:'3332211098', direccion:'Lago Azul 17, Jardines del Sur', ciudad:'Guadalajara', estado:'Jalisco', estatus:'Pendiente', nota:'Requiere visita de campo' }
+  ];
+
+  const aliases = {
+    nombre:['nombre','cliente','nombre cliente','name','contacto'],
+    telefono:['telefono','teléfono','celular','movil','móvil','phone','whatsapp'],
+    direccion:['direccion','dirección','domicilio','address','calle'],
+    ciudad:['ciudad','city','municipio'],
+    estado:['estado','state'],
+    estatus:['estatus','estado_cliente','status','etapa','seguimiento'],
+    nota:['nota','notas','comentario','comentarios','observacion','observación','detalle']
+  };
+
+  const tabs = ['overview','load','messages','routes','control','plans','sales'];
+
+  function cacheDom() {
+    [
+      'landing','appSection','startFreeBtn','viewDemoBtn','openGuideBtn','guideModal','licenseModal','ownerModal','guideBtn','licenseBtn','activateLicenseBtn',
+      'licenseKeyInput','backToLandingBtn','brandOwnerTrigger','guideUseDemoBtn','overviewUseDemoBtn','overviewGoLoadBtn','chooseFileBtn','fileInput','useDemoBtn',
+      'clearDataBtn','dropzone','previewTbody','goMessagesBtn','goRoutesBtn','generateMessagesBtn','messagesList','generateRoutesBtn','routesList','controlTbody',
+      'saveStatusesBtn','copyAllMessagesBtn','exportMessagesBtn','copyRouteLinksBtn','exportRoutesBtn','baseCityInput','baseStateInput','modeSelect','templateSelect',
+      'messageTemplateInput','messageStatusFilter','messageModeFilter','signatureInput','toneSelect','routeGroupBy','routeChunkSize','avoidTollsSelect','routeStatusFilter',
+      'trialBox','planStatusPill','licenseStatusPill','statClients','statMessages','statRoutes','statClosed','plansGrid','salesFb','salesMarketplace','salesWhatsapp',
+      'salesObjections','ownerCustomerInput','ownerPlanInput','ownerDaysInput','ownerSeedInput','generateLicenseBtn','generatedLicenseOutput','copyGeneratedLicenseBtn',
+      'applyGeneratedLicenseBtn','toastWrap','navTabs'
+    ].forEach(id => DOM[id] = document.getElementById(id));
+  }
+
+  function init() {
+    cacheDom();
+    loadState();
+    ensureTrial();
+    syncInputs();
+    setSalesContent();
+    renderPlans();
+    bindEvents();
+    renderAll();
+  }
+
+  function loadState() {
+    try {
+      state.customers = JSON.parse(localStorage.getItem(STORAGE_KEYS.customers) || '[]');
+      const settings = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) || '{}');
+      state.settings = { ...state.settings, ...settings };
+      state.license = JSON.parse(localStorage.getItem(STORAGE_KEYS.license) || 'null');
+    } catch (e) {
+      toast('Hubo un problema leyendo datos guardados. Se reinició el estado básico.', 'warn');
+      state.customers = [];
+      state.license = null;
+    }
+  }
+
+  function persistState() {
+    localStorage.setItem(STORAGE_KEYS.customers, JSON.stringify(state.customers));
+    localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+    localStorage.setItem(STORAGE_KEYS.license, JSON.stringify(state.license));
+  }
+
+  function ensureTrial() {
+    let start = localStorage.getItem(STORAGE_KEYS.trialStart);
+    if (!start) {
+      start = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEYS.trialStart, start);
+    }
+  }
+
+  function daysBetween(a, b) {
+    return Math.floor((b - a) / (1000 * 60 * 60 * 24));
+  }
+
+  function trialStatus() {
+    const start = new Date(localStorage.getItem(STORAGE_KEYS.trialStart));
+    const now = new Date();
+    const used = daysBetween(start, now);
+    const remaining = Math.max(TRIAL_DAYS - used, 0);
+    return { used, remaining, expired: remaining <= 0 };
+  }
+
+  function isLicenseValid() {
+    if (!state.license) return false;
+    if (!state.license.plan || !state.license.expiresAt || !state.license.signature) return false;
+    if (new Date(state.license.expiresAt).getTime() < Date.now()) return false;
+    return verifyLicenseString(state.license.raw || buildLicenseString(state.license));
+  }
+
+  function activePlan() {
+    if (isLicenseValid()) return state.license.plan;
+    return 'TRIAL';
+  }
+
+  function planAllows(feature) {
+    const plan = activePlan();
+    if (plan === 'TODO') return true;
+    if (plan === 'TRIAL') {
+      return !trialStatus().expired || feature === 'control';
+    }
+    const map = {
+      messages: ['MENSAJERIA'],
+      routes: ['RUTAS'],
+      control: ['CONTROL']
+    };
+    return (map[feature] || []).includes(plan);
+  }
+
+  function buildLicenseString({ customer = '', plan = 'TODO', expiresAt = '', signature = '' }) {
+    return ['ATLAS', sanitizeLicensePart(customer), plan, expiresAt, signature].join('|');
+  }
+
+  function sanitizeLicensePart(str) {
+    return String(str || '').trim().replace(/\s+/g, '-').toUpperCase();
+  }
+
+  function hashSimple(str) {
+    let h = 7;
+    for (let i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 2654435761);
+    }
+    return Math.abs(h >>> 0).toString(36).toUpperCase();
+  }
+
+  function makeSignature(customer, plan, expiresAt, seed) {
+    return hashSimple(`${sanitizeLicensePart(customer)}|${plan}|${expiresAt}|${seed}|${OWNER_SECRET}`);
+  }
+
+  function generateLicense(customer, plan, days, seed) {
+    const expiresAt = new Date(Date.now() + (Number(days) * 86400000)).toISOString();
+    const signature = makeSignature(customer, plan, expiresAt, seed || OWNER_SECRET);
+    return buildLicenseString({ customer, plan, expiresAt, signature });
+  }
+
+  function verifyLicenseString(raw) {
+    try {
+      const parts = String(raw || '').split('|');
+      if (parts.length !== 5 || parts[0] !== 'ATLAS') return false;
+      const [, customer, plan, expiresAt, signature] = parts;
+      if (!['MENSAJERIA','RUTAS','CONTROL','TODO'].includes(plan)) return false;
+      const seeds = [OWNER_SECRET, DOM.ownerSeedInput?.value || '', 'ATLAS-PRO'];
+      return seeds.some(seed => makeSignature(customer, plan, expiresAt, seed) === signature);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function applyLicenseRaw(raw) {
+    if (!verifyLicenseString(raw)) return false;
+    const [, customer, plan, expiresAt, signature] = raw.split('|');
+    state.license = { customer, plan, expiresAt, signature, raw };
+    persistState();
+    renderLicenseStatus();
+    return true;
+  }
+
+  function syncInputs() {
+    DOM.baseCityInput.value = state.settings.baseCity || '';
+    DOM.baseStateInput.value = state.settings.baseState || '';
+    DOM.modeSelect.value = state.settings.mode || 'ventas';
+    DOM.templateSelect.value = state.settings.templateStyle || 'auto';
+    DOM.signatureInput.value = state.settings.signature || '';
+    DOM.toneSelect.value = state.settings.tone || 'neutro';
+    DOM.messageTemplateInput.value = buildBaseTemplate(getEffectiveMessageMode(), state.settings.tone);
+  }
+
+  function bindEvents() {
+    DOM.startFreeBtn.addEventListener('click', () => openApp('load'));
+    DOM.viewDemoBtn.addEventListener('click', () => { openApp('overview'); loadDemo(true); });
+    DOM.openGuideBtn.addEventListener('click', () => openModal('guideModal'));
+    DOM.guideBtn.addEventListener('click', () => openModal('guideModal'));
+    DOM.licenseBtn.addEventListener('click', () => openModal('licenseModal'));
+    DOM.backToLandingBtn.addEventListener('click', () => showLanding());
+    DOM.guideUseDemoBtn.addEventListener('click', () => { closeModal('guideModal'); openApp('overview'); loadDemo(true); });
+    DOM.overviewUseDemoBtn.addEventListener('click', () => { openTab('overview'); loadDemo(true); });
+    DOM.overviewGoLoadBtn.addEventListener('click', () => openTab('load'));
+    DOM.chooseFileBtn.addEventListener('click', () => DOM.fileInput.click());
+    DOM.fileInput.addEventListener('change', (e) => handleFile(e.target.files?.[0]));
+    DOM.useDemoBtn.addEventListener('click', () => loadDemo(true));
+    DOM.clearDataBtn.addEventListener('click', clearCustomers);
+    DOM.goMessagesBtn.addEventListener('click', () => openTab('messages'));
+    DOM.goRoutesBtn.addEventListener('click', () => openTab('routes'));
+    DOM.generateMessagesBtn.addEventListener('click', generateMessages);
+    DOM.generateRoutesBtn.addEventListener('click', generateRoutes);
+    DOM.saveStatusesBtn.addEventListener('click', saveStatusesFromTable);
+    DOM.activateLicenseBtn.addEventListener('click', activateLicenseFromInput);
+    DOM.copyAllMessagesBtn.addEventListener('click', copyAllMessages);
+    DOM.exportMessagesBtn.addEventListener('click', exportMessages);
+    DOM.copyRouteLinksBtn.addEventListener('click', copyAllRoutes);
+    DOM.exportRoutesBtn.addEventListener('click', exportRoutes);
+    DOM.generateLicenseBtn.addEventListener('click', onGenerateLicense);
+    DOM.copyGeneratedLicenseBtn.addEventListener('click', () => copyText(DOM.generatedLicenseOutput.value, 'Licencia copiada.'));
+    DOM.applyGeneratedLicenseBtn.addEventListener('click', () => {
+      if (!DOM.generatedLicenseOutput.value) return toast('Primero genera una licencia.', 'warn');
+      if (applyLicenseRaw(DOM.generatedLicenseOutput.value)) {
+        toast('Licencia aplicada en este equipo.', 'success');
+      } else {
+        toast('No se pudo aplicar la licencia.', 'error');
+      }
+    });
+    DOM.brandOwnerTrigger.addEventListener('click', triggerOwnerByTap);
+    DOM.modeSelect.addEventListener('change', onSettingsChanged);
+    DOM.templateSelect.addEventListener('change', onSettingsChanged);
+    DOM.baseCityInput.addEventListener('input', onSettingsChanged);
+    DOM.baseStateInput.addEventListener('input', onSettingsChanged);
+    DOM.signatureInput.addEventListener('input', onSettingsChanged);
+    DOM.toneSelect.addEventListener('change', onSettingsChanged);
+    DOM.messageModeFilter.addEventListener('change', updateTemplatePreview);
+    DOM.messageStatusFilter.addEventListener('change', renderMessages);
+    DOM.routeStatusFilter.addEventListener('change', renderRoutes);
+
+    document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+    document.querySelectorAll('[data-copy-target]').forEach(btn => {
+      btn.addEventListener('click', () => copyText(document.getElementById(btn.dataset.copyTarget).value, 'Texto copiado.'));
+    });
+
+    DOM.navTabs.querySelectorAll('button[data-tab]').forEach(btn => btn.addEventListener('click', () => openTab(btn.dataset.tab)));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        openModal('ownerModal');
+      }
+    });
+
+    ;['dragenter','dragover'].forEach(evt => DOM.dropzone.addEventListener(evt, (e) => { e.preventDefault(); DOM.dropzone.classList.add('drag'); }));
+    ;['dragleave','drop'].forEach(evt => DOM.dropzone.addEventListener(evt, (e) => { e.preventDefault(); DOM.dropzone.classList.remove('drag'); }));
+    DOM.dropzone.addEventListener('drop', (e) => handleFile(e.dataTransfer.files?.[0]));
+  }
+
+  function triggerOwnerByTap() {
+    state.ownerTapCount += 1;
+    clearTimeout(state.ownerTapTimer);
+    state.ownerTapTimer = setTimeout(() => state.ownerTapCount = 0, 1200);
+    if (state.ownerTapCount >= 3) {
+      state.ownerTapCount = 0;
+      openModal('ownerModal');
+    }
+  }
+
+  function onSettingsChanged() {
+    state.settings.baseCity = DOM.baseCityInput.value.trim();
+    state.settings.baseState = DOM.baseStateInput.value.trim();
+    state.settings.mode = DOM.modeSelect.value;
+    state.settings.templateStyle = DOM.templateSelect.value;
+    state.settings.signature = DOM.signatureInput.value.trim();
+    state.settings.tone = DOM.toneSelect.value;
+    DOM.messageTemplateInput.value = buildBaseTemplate(getEffectiveMessageMode(), state.settings.tone);
+    persistState();
+  }
+
+  function updateTemplatePreview() {
+    DOM.messageTemplateInput.value = buildBaseTemplate(getEffectiveMessageMode(), DOM.toneSelect.value);
+  }
+
+  function openApp(initialTab = 'overview') {
+    DOM.landing.classList.add('hidden');
+    DOM.appSection.classList.remove('hidden');
+    openTab(initialTab);
+  }
+
+  function showLanding() {
+    DOM.appSection.classList.add('hidden');
+    DOM.landing.classList.remove('hidden');
+  }
+
+  function openTab(tab) {
+    tabs.forEach(name => {
+      const panel = document.getElementById(`tab-${name}`);
+      if (panel) panel.classList.toggle('hidden', name !== tab);
+    });
+    DOM.navTabs.querySelectorAll('button[data-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('show'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+  function toast(text, type = 'success') {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = text;
+    DOM.toastWrap.appendChild(el);
+    setTimeout(() => el.remove(), 2800);
+  }
+
+  function renderAll() {
+    renderLicenseStatus();
+    renderTrial();
+    renderPreview();
+    renderControl();
+    renderStats();
+    renderMessages();
+    renderRoutes();
+  }
+
+  function renderTrial() {
+    const t = trialStatus();
+    const plan = activePlan();
+    if (plan === 'TRIAL') {
+      DOM.trialBox.innerHTML = `
+        <div class="trial-alert">
+          <strong>Trial de ${TRIAL_DAYS} días</strong><br>
+          ${t.expired ? 'El trial venció. Aún puedes ver datos y el control básico, pero las acciones premium están bloqueadas.' : `Te quedan <b>${t.remaining}</b> día(s) para usar la experiencia completa.`}
+        </div>`;
+    } else {
+      DOM.trialBox.innerHTML = `<div class="badge green">Licencia activa</div><div class="footer-note">Expira: ${formatDate(state.license.expiresAt)}</div>`;
+    }
+  }
+
+  function renderLicenseStatus() {
+    const valid = isLicenseValid();
+    const plan = activePlan();
+    DOM.planStatusPill.textContent = `Plan: ${plan === 'TRIAL' ? 'TRIAL' : plan}`;
+    DOM.licenseStatusPill.textContent = valid ? `Estado: Activo hasta ${formatDate(state.license.expiresAt)}` : (trialStatus().expired ? 'Estado: Trial vencido' : 'Estado: Trial activo');
+  }
+
+  function renderStats() {
+    DOM.statClients.textContent = state.customers.length;
+    DOM.statMessages.textContent = state.messages.length;
+    DOM.statRoutes.textContent = state.routes.length;
+    DOM.statClosed.textContent = state.customers.filter(c => normalizeStatus(c.estatus) === 'Cerrado').length;
+  }
+
+  function renderPreview() {
+    const rows = state.customers.slice(0, 50).map((c, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${escapeHtml(c.nombre || '')}</td>
+        <td>${escapeHtml(c.telefono || '')}</td>
+        <td>${escapeHtml(fullAddress(c))}</td>
+        <td>${escapeHtml(normalizeStatus(c.estatus))}</td>
+        <td>${escapeHtml(c.nota || '')}</td>
+      </tr>`).join('');
+    DOM.previewTbody.innerHTML = rows || `<tr><td colspan="6" class="muted">Aún no hay clientes cargados. Usa demo o sube un archivo.</td></tr>`;
+  }
+
+  function renderControl() {
+    const rows = state.customers.map((c, i) => `
+      <tr>
+        <td>${escapeHtml(c.nombre || '')}</td>
+        <td>${escapeHtml(c.telefono || '')}</td>
+        <td>${escapeHtml(fullAddress(c))}</td>
+        <td>
+          <select data-row-status="${i}">
+            ${['Pendiente','Contactado','En proceso','Cerrado'].map(s => `<option value="${s}" ${normalizeStatus(c.estatus)===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </td>
+        <td><input data-row-note="${i}" value="${escapeAttr(c.nota || '')}" /></td>
+      </tr>`).join('');
+    DOM.controlTbody.innerHTML = rows || `<tr><td colspan="5" class="muted">No hay clientes cargados aún.</td></tr>`;
+  }
+
+  function renderMessages() {
+    const filtered = getFilteredCustomers(DOM.messageStatusFilter.value, false);
+    const list = state.messages.filter(m => filtered.some(c => c.id === m.id));
+    if (!list.length) {
+      DOM.messagesList.innerHTML = `<div class="list-item"><strong>Aún no hay mensajes generados</strong><div class="muted small">Carga clientes y presiona “Generar mensajes”.</div></div>`;
+      return;
+    }
+    DOM.messagesList.innerHTML = list.map(item => {
+      const enabled = canUseFeature('messages', true);
+      return `
+        <div class="list-item">
+          <div class="module-top">
+            <div>
+              <strong>${escapeHtml(item.nombre)}</strong>
+              <div class="muted small">${escapeHtml(item.telefono || 'Sin teléfono')} · ${escapeHtml(item.estatus)}</div>
+            </div>
+            <span class="badge ${enabled ? 'green' : 'yellow'}">${enabled ? 'Listo' : 'Premium'}</span>
+          </div>
+          <div class="small">${escapeHtml(item.texto)}</div>
+          <div class="row">
+            <button class="btn btn-secondary" onclick="window.ATLAS.copyMessage('${item.id}')">Copiar</button>
+            <button class="btn btn-soft" ${enabled ? '' : 'disabled'} onclick="window.ATLAS.openWhatsapp('${item.id}')">Abrir WhatsApp</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderRoutes() {
+    const filtered = getFilteredCustomers(DOM.routeStatusFilter.value, false);
+    const list = state.routes.filter(r => r.customerIds.some(id => filtered.some(c => c.id === id)));
+    if (!list.length) {
+      DOM.routesList.innerHTML = `<div class="list-item"><strong>Aún no hay rutas generadas</strong><div class="muted small">Carga clientes y presiona “Generar rutas”.</div></div>`;
+      return;
+    }
+    DOM.routesList.innerHTML = list.map((route, idx) => {
+      const enabled = canUseFeature('routes', true);
+      return `
+        <div class="list-item">
+          <div class="module-top">
+            <div>
+              <strong>Ruta ${idx + 1}</strong>
+              <div class="muted small">${escapeHtml(route.label)} · ${route.count} punto(s)</div>
+            </div>
+            <span class="badge ${enabled ? 'green' : 'yellow'}">${enabled ? 'Listo' : 'Premium'}</span>
+          </div>
+          <div class="small">${route.points.map(p => escapeHtml(p.nombre)).join(' · ')}</div>
+          <div class="route-link">${escapeHtml(route.url)}</div>
+          <div class="row">
+            <button class="btn btn-secondary" onclick="window.ATLAS.copyRoute('${route.id}')">Copiar link</button>
+            <button class="btn btn-soft" ${enabled ? '' : 'disabled'} onclick="window.ATLAS.openRoute('${route.id}')">Abrir Maps</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderPlans() {
+    const cards = [
+      { key:'MENSAJERIA', title:'Mensajería', desc:'Genera mensajes, copia textos y abre WhatsApp.', highlight:false },
+      { key:'RUTAS', title:'Rutas', desc:'Convierte direcciones en links útiles de Google Maps.', highlight:false },
+      { key:'CONTROL', title:'Control de clientes', desc:'Estados universales y seguimiento operativo.', highlight:false },
+      { key:'TODO', title:'Todo incluido', desc:'La experiencia completa para vender, visitar y dar seguimiento.', highlight:true }
+    ];
+    DOM.plansGrid.innerHTML = cards.map(card => `
+      <div class="module ${card.highlight ? '' : ''}">
+        <div class="module-top">
+          <div>
+            <div class="kicker">Plan</div>
+            <strong>${card.title}</strong>
+          </div>
+          <span class="badge ${card.highlight ? 'green' : ''}">${card.highlight ? 'Recomendado' : 'Disponible'}</span>
+        </div>
+        <div class="muted">${card.desc}</div>
+        <div style="font-size:30px;font-weight:900;letter-spacing:-.04em">${PLAN_PRICES[card.key]}</div>
+      </div>`).join('');
+  }
+
+  function setSalesContent() {
+    DOM.salesFb.value = `Si trabajas con clientes, esto te puede servir 👇\n\nSubes tu lista y automáticamente te genera:\n✔ mensajes listos\n✔ rutas en Google Maps\n✔ control por estatus\n\nIdeal para ventas, seguimiento, cobranza o entregas.\n\nPruébalo gratis aquí:\n[PEGA TU LINK]`;
+    DOM.salesMarketplace.value = `Sistema para organizar clientes y generar mensajes y rutas automáticamente.\n\nIdeal para ventas, cobranza, seguimiento y trabajo de campo.\n\nPrueba gratis:\n[PEGA TU LINK]`;
+    DOM.salesWhatsapp.value = `Te dejo esto 👇\n\nSubes clientes y te da mensajes y rutas automáticas en minutos.\n\nPruébalo aquí:\n[PEGA TU LINK]\n\nSi te sirve, te activo la versión completa.`;
+    DOM.salesObjections.value = `¿Qué hace? → Organiza clientes y te da mensajes y rutas listas.\n¿Para quién sirve? → Para cualquiera que tenga clientes o visitas.\n¿Es difícil? → No, en 2 minutos ya viste el valor.\n¿Por qué pagar? → Porque te ahorra tiempo cada semana.`;
+  }
+
+  function clearCustomers() {
+    if (!confirm('¿Seguro que quieres limpiar los datos cargados?')) return;
+    state.customers = [];
+    state.messages = [];
+    state.routes = [];
+    persistState();
+    renderAll();
+    toast('Datos limpiados.', 'success');
+  }
+
+  function loadDemo(openMessages = false) {
+    state.customers = demoCustomers.map((item, index) => normalizeCustomer({ ...item, id: `demo-${index+1}` }));
+    persistState();
+    renderAll();
+    openApp(openMessages ? 'overview' : 'load');
+    generateMessages();
+    generateRoutes();
+    toast('Demo cargada. Ya puedes ver mensajes y rutas listas.', 'success');
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+    const name = file.name.toLowerCase();
+    if (name.endsWith('.csv')) {
+      const reader = new FileReader();
+      reader.onload = e => parseCsv(String(e.target.result || ''));
+      reader.readAsText(file, 'utf-8');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+        ingestRows(rows);
+      } catch (err) {
+        toast('No se pudo leer el archivo.', 'error');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function parseCsv(text) {
+    const workbook = XLSX.read(text, { type: 'string' });
+    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+    ingestRows(rows);
+  }
+
+  function ingestRows(rows) {
+    if (!rows.length) return toast('El archivo no trae filas con datos.', 'warn');
+    state.customers = rows.map((row, index) => mapRowToCustomer(row, index)).filter(c => c.nombre || c.telefono || c.direccion);
+    state.messages = [];
+    state.routes = [];
+    persistState();
+    renderAll();
+    openApp('load');
+    toast(`Se cargaron ${state.customers.length} cliente(s).`, 'success');
+  }
+
+  function mapRowToCustomer(row, index) {
+    const normalized = {};
+    Object.keys(aliases).forEach(key => normalized[key] = '');
+    for (const [rawKey, value] of Object.entries(row)) {
+      const cleanKey = String(rawKey).trim().toLowerCase();
+      const match = Object.keys(aliases).find(target => aliases[target].includes(cleanKey));
+      if (match) normalized[match] = value;
+    }
+    return normalizeCustomer({ ...normalized, id: `row-${index + 1}` });
+  }
+
+  function normalizeCustomer(customer) {
+    return {
+      id: customer.id || `c-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,
+      nombre: String(customer.nombre || '').trim(),
+      telefono: cleanPhone(customer.telefono || ''),
+      direccion: String(customer.direccion || '').trim(),
+      ciudad: String(customer.ciudad || state.settings.baseCity || '').trim(),
+      estado: String(customer.estado || state.settings.baseState || '').trim(),
+      estatus: normalizeStatus(customer.estatus || 'Pendiente'),
+      nota: String(customer.nota || '').trim()
+    };
+  }
+
+  function normalizeStatus(status) {
+    const raw = String(status || '').trim().toLowerCase();
+    if (['cerrado','liquidada','liquidado','finalizado','pagado'].includes(raw)) return 'Cerrado';
+    if (['contactado','contacto','avisado'].includes(raw)) return 'Contactado';
+    if (['en proceso','proceso','seguimiento','visitado'].includes(raw)) return 'En proceso';
+    return 'Pendiente';
+  }
+
+  function cleanPhone(phone) {
+    return String(phone || '').replace(/\D+/g, '').slice(-10);
+  }
+
+  function fullAddress(c) {
+    return [c.direccion, c.ciudad || state.settings.baseCity, c.estado || state.settings.baseState].filter(Boolean).join(', ');
+  }
+
+  function buildBaseTemplate(mode, tone) {
+    const signature = state.settings.signature ? `\n\n${state.settings.signature}` : '';
+    const templates = {
+      ventas: {
+        neutro:'Hola {nombre}, te contacto para dar seguimiento. Vi que tu estatus actual es {estatus}. ¿Te comparto la información o damos siguiente paso?{firma}',
+        directo:'Hola {nombre}. Te contacto para avanzar hoy. Tu estatus actual es {estatus}. ¿Continuamos?{firma}',
+        amable:'Hola {nombre}, buen día. Te escribo para dar seguimiento y ayudarte con lo que sigue. Tu estatus actual es {estatus}. Quedo atento.{firma}',
+        formal:'Estimado/a {nombre}, le escribo para dar seguimiento a su caso. Actualmente aparece como {estatus}. Quedo al pendiente para continuar.{firma}'
+      },
+      seguimiento: {
+        neutro:'Hola {nombre}, te escribo para continuar con tu seguimiento. Actualmente tu caso está en {estatus}. {nota}{firma}',
+        directo:'Hola {nombre}. Seguimos con tu caso. Estatus: {estatus}. {nota}{firma}',
+        amable:'Hola {nombre}, espero estés bien. Solo paso a dar seguimiento. Tu estatus actual es {estatus}. {nota}{firma}',
+        formal:'Estimado/a {nombre}, me permito darle seguimiento. Su estatus actual es {estatus}. {nota}{firma}'
+      },
+      cobranza: {
+        neutro:'Hola {nombre}, te contacto para revisar tu situación actual. Tu estatus aparece como {estatus}. {nota}{firma}',
+        directo:'Hola {nombre}. Reviso tu caso porque aparece en {estatus}. ¿Lo atendemos hoy?{firma}',
+        amable:'Hola {nombre}, buen día. Te contacto para apoyar con tu seguimiento. Tu estatus actual es {estatus}. {nota}{firma}',
+        formal:'Estimado/a {nombre}, le escribo para revisar su seguimiento. Su estatus actual es {estatus}. {nota}{firma}'
+      },
+      entregas: {
+        neutro:'Hola {nombre}, te contacto para coordinar tu entrega/visita. Tu estatus actual es {estatus}. Dirección registrada: {direccion}.{firma}',
+        directo:'Hola {nombre}. Quiero coordinar tu entrega/visita hoy. Estatus: {estatus}. Dirección: {direccion}.{firma}',
+        amable:'Hola {nombre}, espero estés bien. Te escribo para coordinar tu entrega/visita. Dirección: {direccion}.{firma}',
+        formal:'Estimado/a {nombre}, le contacto para coordinar su entrega/visita. Estatus actual: {estatus}. Dirección registrada: {direccion}.{firma}'
+      }
+    };
+    const selected = templates[mode] || templates.ventas;
+    return (selected[tone] || selected.neutro).replace('{firma}', signature);
+  }
+
+  function getEffectiveMessageMode() {
+    return DOM.messageModeFilter && DOM.messageModeFilter.value !== 'actual' ? DOM.messageModeFilter.value : state.settings.mode;
+  }
+
+  function getFilteredCustomers(statusValue, useStateDefault = true) {
+    const filter = statusValue || (useStateDefault ? 'todos' : 'todos');
+    return state.customers.filter(c => filter === 'todos' || normalizeStatus(c.estatus) === filter);
+  }
+
+  function generateMessages() {
+    if (!state.customers.length) return toast('Primero carga clientes o usa demo.', 'warn');
+    const mode = getEffectiveMessageMode();
+    const template = DOM.messageTemplateInput.value.trim() || buildBaseTemplate(mode, DOM.toneSelect.value);
+    const filtered = getFilteredCustomers(DOM.messageStatusFilter.value || 'todos');
+    state.messages = filtered.map(customer => ({
+      id: customer.id,
+      nombre: customer.nombre || 'Cliente',
+      telefono: customer.telefono,
+      estatus: normalizeStatus(customer.estatus),
+      texto: fillTemplate(template, customer, mode)
+    }));
+    renderStats();
+    renderMessages();
+    toast(`Se generaron ${state.messages.length} mensaje(s).`, 'success');
+  }
+
+  function fillTemplate(template, customer, mode) {
+    const firma = state.settings.signature ? `\n\n${state.settings.signature}` : '';
+    return template
+      .replaceAll('{nombre}', customer.nombre || 'Cliente')
+      .replaceAll('{estatus}', normalizeStatus(customer.estatus))
+      .replaceAll('{direccion}', fullAddress(customer))
+      .replaceAll('{nota}', customer.nota || '')
+      .replaceAll('{modo}', mode)
+      .replaceAll('{firma}', firma)
+      .replace(/\s{2,}/g, ' ')
+      .replace(/\n\s+/g, '\n')
+      .trim();
+  }
+
+  function generateRoutes() {
+    if (!state.customers.length) return toast('Primero carga clientes o usa demo.', 'warn');
+    const filtered = getFilteredCustomers(DOM.routeStatusFilter.value || 'todos');
+    const groupBy = DOM.routeGroupBy.value;
+    const groups = {};
+    filtered.forEach(c => {
+      const key = groupBy === 'ciudad' ? (c.ciudad || 'Sin ciudad') :
+                  groupBy === 'estado' ? (c.estado || 'Sin estado') :
+                  groupBy === 'estatus' ? normalizeStatus(c.estatus) : 'General';
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(c);
+    });
+    const chunkSize = Math.max(1, Math.min(10, Number(DOM.routeChunkSize.value) || 8));
+    const avoidTolls = DOM.avoidTollsSelect.value === '1';
+    const routes = [];
+    Object.entries(groups).forEach(([label, customers]) => {
+      for (let i = 0; i < customers.length; i += chunkSize) {
+        const slice = customers.slice(i, i + chunkSize);
+        const url = buildMapsUrl(slice, avoidTolls);
+        routes.push({
+          id: `${label}-${i}`,
+          label,
+          count: slice.length,
+          points: slice,
+          customerIds: slice.map(c => c.id),
+          url
+        });
+      }
+    });
+    state.routes = routes;
+    renderStats();
+    renderRoutes();
+    toast(`Se generaron ${state.routes.length} ruta(s).`, 'success');
+  }
+
+  function buildMapsUrl(customers, avoidTolls) {
+    const points = customers.map(c => encodeURIComponent(fullAddress(c)));
+    return `https://www.google.com/maps/dir/?api=1&travelmode=driving${avoidTolls ? '&avoid=tolls' : ''}&destination=${points[points.length - 1]}${points.length > 1 ? `&waypoints=${points.slice(0, -1).join('|')}` : ''}`;
+  }
+
+  function saveStatusesFromTable() {
+    document.querySelectorAll('[data-row-status]').forEach(sel => {
+      const idx = Number(sel.dataset.rowStatus);
+      state.customers[idx].estatus = sel.value;
+    });
+    document.querySelectorAll('[data-row-note]').forEach(inp => {
+      const idx = Number(inp.dataset.rowNote);
+      state.customers[idx].nota = inp.value.trim();
+    });
+    persistState();
+    renderAll();
+    toast('Cambios guardados.', 'success');
+  }
+
+  function activateLicenseFromInput() {
+    const raw = DOM.licenseKeyInput.value.trim();
+    if (!raw) return toast('Pega una clave primero.', 'warn');
+    if (applyLicenseRaw(raw)) {
+      closeModal('licenseModal');
+      renderTrial();
+      toast('Licencia activada correctamente.', 'success');
+    } else {
+      toast('La licencia no es válida.', 'error');
+    }
+  }
+
+  function onGenerateLicense() {
+    const customer = DOM.ownerCustomerInput.value.trim() || 'CLIENTE';
+    const plan = DOM.ownerPlanInput.value;
+    const days = Number(DOM.ownerDaysInput.value) || 30;
+    const seed = DOM.ownerSeedInput.value.trim() || OWNER_SECRET;
+    const raw = generateLicense(customer, plan, days, seed);
+    DOM.generatedLicenseOutput.value = raw;
+    toast('Licencia generada.', 'success');
+  }
+
+  function exportMessages() {
+    if (!canUseFeature('messages')) return;
+    if (!state.messages.length) return toast('No hay mensajes para exportar.', 'warn');
+    const rows = [['nombre','telefono','estatus','mensaje'], ...state.messages.map(m => [m.nombre,m.telefono,m.estatus,m.texto])];
+    downloadCsv('atlas_mensajes.csv', rows);
+  }
+
+  function exportRoutes() {
+    if (!canUseFeature('routes')) return;
+    if (!state.routes.length) return toast('No hay rutas para exportar.', 'warn');
+    const rows = [['ruta','grupo','cantidad','link'], ...state.routes.map((r, i) => [`Ruta ${i+1}`, r.label, r.count, r.url])];
+    downloadCsv('atlas_rutas.csv', rows);
+  }
+
+  function copyAllMessages() {
+    if (!canUseFeature('messages')) return;
+    if (!state.messages.length) return toast('No hay mensajes para copiar.', 'warn');
+    const text = state.messages.map(m => `${m.nombre}\n${m.texto}`).join('\n\n---\n\n');
+    copyText(text, 'Mensajes copiados.');
+  }
+
+  function copyAllRoutes() {
+    if (!canUseFeature('routes')) return;
+    if (!state.routes.length) return toast('No hay rutas para copiar.', 'warn');
+    const text = state.routes.map((r, i) => `Ruta ${i+1} · ${r.label}\n${r.url}`).join('\n\n');
+    copyText(text, 'Links copiados.');
+  }
+
+  function canUseFeature(feature, silent = false) {
+    const ok = planAllows(feature);
+    if (!ok && !silent) {
+      toast('Esta acción requiere plan activo o trial vigente.', 'warn');
+      openModal('licenseModal');
+    }
+    return ok;
+  }
+
+  function copyText(text, okMessage = 'Copiado.') {
+    navigator.clipboard.writeText(text).then(() => toast(okMessage, 'success')).catch(() => toast('No se pudo copiar.', 'error'));
+  }
+
+  function downloadCsv(filename, rows) {
+    const csv = rows.map(row => row.map(value => `"${String(value ?? '').replaceAll('"','""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast(`Se descargó ${filename}.`, 'success');
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  }
+
+  function escapeAttr(str) { return escapeHtml(str).replace(/"/g, '&quot;'); }
+  function formatDate(iso) { return new Date(iso).toLocaleDateString('es-MX', { year:'numeric', month:'short', day:'numeric' }); }
+
+  window.ATLAS = {
+    copyMessage(id) {
+      const item = state.messages.find(m => m.id === id);
+      if (!item) return;
+      copyText(item.texto, 'Mensaje copiado.');
+    },
+    openWhatsapp(id) {
+      if (!canUseFeature('messages')) return;
+      const item = state.messages.find(m => m.id === id);
+      if (!item) return;
+      const url = `https://wa.me/52${item.telefono}?text=${encodeURIComponent(item.texto)}`;
+      window.open(url, '_blank');
+    },
+    copyRoute(id) {
+      const item = state.routes.find(r => r.id === id);
+      if (!item) return;
+      copyText(item.url, 'Link de ruta copiado.');
+    },
+    openRoute(id) {
+      if (!canUseFeature('routes')) return;
+      const item = state.routes.find(r => r.id === id);
+      if (!item) return;
+      window.open(item.url, '_blank');
+    }
+  };
+
+  init();
+})();
+</script>
+</body>
+</html>
